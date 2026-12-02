@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { FiCheck, FiChevronDown, FiCopy, FiEdit2, FiMinus, FiPlus, FiTrash2, FiUsers, FiX } from "react-icons/fi";
+import { FiCheck, FiChevronDown, FiCopy, FiEdit2, FiMinus, FiPhone, FiPlus, FiTrash2, FiUsers, FiX } from "react-icons/fi";
 import type { DateItem } from "../BandDashboard";
 import { BAND_MEMBERS, displayName } from "./constants";
 import { INPUT } from "./formStyles";
@@ -37,22 +37,24 @@ export const GuestList: React.FC<GuestListProps> = ({ show, me, isAdmin, canEdit
   const [name, setName] = useState("");
   const [plus, setPlus] = useState(0);
   const [note, setNote] = useState("");
+  const [phone, setPhone] = useState("");
   const [copied, setCopied] = useState(false);
   // Alleen tijdens het typen een eigen waarde; daarna weer de waarde uit de database
   const [spotsDraft, setSpotsDraft] = useState<string | null>(null);
   const spotsInput = spotsDraft ?? (spots ? String(spots) : "");
 
-  const reset = () => { setEditing(null); setFormOpen(false); setName(""); setPlus(0); setNote(""); };
-  const startEdit = (g: GuestEntry) => { setEditing(g); setName(g.name); setPlus(g.plus || 0); setNote(g.note || ""); };
+  const clearFields = () => { setName(""); setPlus(0); setPhone(""); setNote(""); };
+  const reset = () => { setEditing(null); setFormOpen(false); clearFields(); };
+  const startEdit = (g: GuestEntry) => { setEditing(g); setName(g.name); setPlus(g.plus || 0); setPhone(g.phone || ""); setNote(g.note || ""); };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = name.trim();
     if (!clean) return;
     const base = editing ?? { by: me, at: new Date().toISOString() };
-    onSetGuest(editing?.id ?? null, { name: clean, plus, note: note.trim() || undefined, by: base.by, at: base.at });
+    onSetGuest(editing?.id ?? null, { name: clean, plus, phone: phone.trim() || undefined, note: note.trim() || undefined, by: base.by, at: base.at });
     if (editing) reset();
-    else { setName(""); setPlus(0); setNote(""); } // open laten: vaak zet je er meerdere achter elkaar op
+    else clearFields(); // open laten: vaak zet je er meerdere achter elkaar op
   };
 
   const copy = async () => {
@@ -122,6 +124,15 @@ export const GuestList: React.FC<GuestListProps> = ({ show, me, isAdmin, canEdit
                         {g.plus > 0 && <span className="ml-1 font-mono text-[12px] text-zinc-400">+{g.plus}</span>}
                         {g.note && <span className="text-zinc-500"> · {g.note}</span>}
                       </div>
+                      {g.phone && (
+                        <a
+                          href={`tel:${g.phone.replace(/[^\d+]/g, "")}`}
+                          className="shrink-0 inline-flex items-center gap-1 text-[13px] font-mono tabular text-zinc-500 hover:text-white"
+                          title={`Bel ${g.name}`}
+                        >
+                          <FiPhone className="text-[12px]" /> <span className="hidden sm:inline">{g.phone}</span>
+                        </a>
+                      )}
                       {mine && (
                         <div className="shrink-0 flex items-center opacity-50 group-hover/g:opacity-100 transition-opacity">
                           <button type="button" onClick={() => startEdit(g)} className={`${ICON_BTN} hover:text-white`} title="Gast wijzigen" aria-label={`${g.name} wijzigen`}>
@@ -148,8 +159,9 @@ export const GuestList: React.FC<GuestListProps> = ({ show, me, isAdmin, canEdit
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Naam"
-                  aria-label="Naam gast"
+                  placeholder="Voor- en achternaam"
+                  aria-label="Volledige naam gast"
+                  autoComplete="off"
                   className={`${INPUT} min-w-0 grow !py-1.5 !text-[15px]`}
                 />
                 <div className="shrink-0 flex items-center text-zinc-400" role="group" aria-label="Extra personen">
@@ -162,6 +174,16 @@ export const GuestList: React.FC<GuestListProps> = ({ show, me, isAdmin, canEdit
                   </button>
                 </div>
               </div>
+              <input
+                type="tel"
+                inputMode="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Telefoon (optioneel)"
+                aria-label="Telefoonnummer"
+                autoComplete="off"
+                className={`${INPUT} !py-1.5 !text-[14px]`}
+              />
               <div className="flex items-center gap-1.5">
                 <input
                   type="text"

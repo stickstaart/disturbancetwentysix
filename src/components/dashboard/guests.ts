@@ -7,6 +7,8 @@ export interface Guest {
   name: string;
   /** Extra personen bovenop de gast zelf (+1 = 1) */
   plus: number;
+  /** Optioneel; alleen intern, gaat niet mee in de kopieertekst */
+  phone?: string;
   note?: string;
   /** Bandlid dat de gast heeft toegevoegd (displayName) */
   by: string;
