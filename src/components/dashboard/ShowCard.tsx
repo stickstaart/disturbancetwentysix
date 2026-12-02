@@ -1,11 +1,13 @@
 import React, { useState } from "react";
-import { FiAlertTriangle, FiCheck, FiChevronDown, FiLock, FiEdit2, FiGlobe, FiTrash2 } from "react-icons/fi";
+import { FiAlertTriangle, FiCheck, FiChevronDown, FiLock, FiEdit2, FiGlobe, FiTrash2, FiUsers } from "react-icons/fi";
 import type { DateItem, ShowStatus } from "../BandDashboard";
 import { CountryFlag, UnavailableFlag } from "./CountryFlag";
 import { parseLocalDate } from "./dateUtils";
 import { displayName } from "./constants";
 import { ContactsView } from "./contacts";
 import { contactsOfShow } from "./contactUtils";
+import { GuestList } from "./GuestList";
+import { guestsOf, headcount, type Guest } from "./guests";
 
 function isoWeek(date: Date): number {
   const target = new Date(date.valueOf());
@@ -84,9 +86,14 @@ interface ShowCardProps {
   unpaid?: boolean;
   paid?: boolean;
   onTogglePaid?: (id: string) => void;
+  /** Gastenlijst: wie er werkt (displayName) en of hij alle gasten mag wijzigen (superadmin) */
+  me?: string;
+  isAdmin?: boolean;
+  onSetGuest?: (show: DateItem, guestId: string | null, guest: Guest | null) => void;
+  onSetSpots?: (show: DateItem, spots: number | null) => void;
 }
 
-export const ShowCard: React.FC<ShowCardProps> = ({ item, isPast = false, onEdit, onDelete, onStatusChange, onTogglePublic, onEditBlock, absent = [], canEdit = true, unpaid = false, paid = false, onTogglePaid }) => {
+export const ShowCard: React.FC<ShowCardProps> = ({ item, isPast = false, onEdit, onDelete, onStatusChange, onTogglePublic, onEditBlock, absent = [], canEdit = true, unpaid = false, paid = false, onTogglePaid, me = "", isAdmin = false, onSetGuest, onSetSpots }) => {
   const [isOpen, setIsOpen] = useState(false);
   const pastStyle = isPast && !unpaid ? "opacity-55 saturate-50 hover:opacity-100 hover:saturate-100" : "";
 
@@ -141,6 +148,8 @@ export const ShowCard: React.FC<ShowCardProps> = ({ item, isPast = false, onEdit
   const showPayment = isPast && item.status === "confirmed" && (parseFloat(item.guaranteedFee || "0") || 0) > 0 && !!onTogglePaid;
   const canEditPaid = canEdit && !!onTogglePaid;
   const isOnWebsite = !!item.isPublic && item.status === "confirmed";
+  const showGuests = !isCancelled && !!onSetGuest;
+  const guestCount = headcount(guestsOf(item));
 
   const fee = parseFloat(item.guaranteedFee || "0") || 0;
   const cost = parseFloat(item.transportCost || "0") || 0;
@@ -223,6 +232,14 @@ export const ShowCard: React.FC<ShowCardProps> = ({ item, isPast = false, onEdit
             )}
           </span>
           <span className="flex items-center gap-1.5 text-zinc-400">
+            {showGuests && guestCount > 0 && (
+              <span
+                className={`inline-flex items-center gap-1 font-mono tabular text-[12px] font-bold ${item.guestSpots && guestCount > item.guestSpots ? "text-red-300" : "text-zinc-400"}`}
+                title="Op de gastenlijst"
+              >
+                <FiUsers /> {item.guestSpots ? `${guestCount}/${item.guestSpots}` : guestCount}
+              </span>
+            )}
             {isOnWebsite && <FiGlobe className="text-sky-400" title="Op de website" />}
             <FiChevronDown className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
           </span>
@@ -241,6 +258,17 @@ export const ShowCard: React.FC<ShowCardProps> = ({ item, isPast = false, onEdit
                 </React.Fragment>
               ))}
             </dl>
+          )}
+
+          {showGuests && (
+            <GuestList
+              show={item}
+              me={me}
+              isAdmin={isAdmin}
+              canEditShow={canEdit}
+              onSetGuest={(guestId, guest) => onSetGuest?.(item, guestId, guest)}
+              onSetSpots={(spots) => onSetSpots?.(item, spots)}
+            />
           )}
 
           {canEdit ? (

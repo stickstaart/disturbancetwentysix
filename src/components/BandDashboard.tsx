@@ -8,6 +8,7 @@ import { ShowCard } from "./dashboard/ShowCard";
 import { BlockGroup } from "./dashboard/BlockGroup";
 import { absentOn } from "./dashboard/blocks";
 import { isUnpaid } from "./dashboard/payment";
+import type { Guest } from "./dashboard/guests";
 import { ConfettiHornButton } from "./dashboard/ConfettiHorn";
 import * as store from "../lib/agendaStore";
 import { FiChevronDown, FiLogOut, FiPlus, FiSettings, FiSlash } from "react-icons/fi";
@@ -42,6 +43,10 @@ export interface DateItem {
   paymentMethod?: "cash" | "wire";
   /** Gage ontvangen (alleen relevant voor afgelopen, bevestigde shows) */
   isPaid?: boolean;
+  /** Gastenlijst: id → gast (map, zodat bandleden tegelijk kunnen toevoegen) */
+  guests?: Record<string, Guest>;
+  /** Aantal gastenlijstplekken dat de organisator geeft */
+  guestSpots?: number | null;
   breakEvenInfo?: string;
   owner?: string;
   drivers?: string;
@@ -509,6 +514,12 @@ const BandDashboard: React.FC = () => {
   // Zonder vinkje telt een oude show als betaald, een nieuwe als open (zie payment.ts)
   const isPaidNow = (s: DateItem) => !isUnpaid(s, todayString());
 
+  // Gastenlijst: iedereen zet zijn eigen gasten erop (uitzondering op "alleen de eigenaar")
+  const handleSetGuest = (show: DateItem, guestId: string | null, guest: Guest | null) =>
+    run(store.setGuest(show.id, guestId ?? store.newId(), guest, currentUser));
+  const handleSetSpots = (show: DateItem, spots: number | null) =>
+    run(store.patchShow(show, { guestSpots: spots }, currentUser));
+
   const handleTogglePublic = (id: string) => {
     const show = shows.find((s) => s.id === id);
     if (show) run(store.patchShow(show, { isPublic: !show.isPublic }, currentUser));
@@ -926,6 +937,10 @@ const BandDashboard: React.FC = () => {
                             unpaid={isUnpaid(row.item, today)}
                             paid={isPaidNow(row.item)}
                             onTogglePaid={handleTogglePaid}
+                            me={displayName(currentUser)}
+                            isAdmin={canSwitchAccount}
+                            onSetGuest={handleSetGuest}
+                            onSetSpots={handleSetSpots}
                           />
                         ) : (
                           <BlockGroup

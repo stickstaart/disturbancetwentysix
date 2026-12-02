@@ -4,11 +4,13 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDocs,
   limit,
   onSnapshot,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -19,6 +21,7 @@ import {
 import { db } from "../firebase";
 import { dummyIdeas, dummyShows } from "./dummyData";
 import type { DateItem, TourIdea } from "../components/BandDashboard";
+import type { Guest } from "../components/dashboard/guests";
 
 const SHOWS = "shows";
 const IDEAS = "tourIdeas";
@@ -94,10 +97,35 @@ export const subscribeShows = (cb: (s: DateItem[]) => void, onError?: (e: Error)
   subscribe<DateItem>(SHOWS, cb, onError);
 
 export async function saveShow(show: DateItem, actor: string, isNew: boolean) {
-  const batch = writeBatch(db);
-  batch.set(doc(db, SHOWS, show.id), auditedData(show, actor, isNew));
-  syncPublic(batch, show);
-  await batch.commit();
+  if (isNew) {
+    const batch = writeBatch(db);
+    batch.set(doc(db, SHOWS, show.id), auditedData(show, actor, isNew));
+    syncPublic(batch, show);
+    await batch.commit();
+    return;
+  }
+  // Bestaande show: de gastenlijst altijd uit de database overnemen. Anders zou het opslaan van het
+  // formulier gasten wissen die een ander bandlid intussen heeft toegevoegd.
+  const ref = doc(db, SHOWS, show.id);
+  await runTransaction(db, async (tx) => {
+    const current = await tx.get(ref);
+    const { guests: _stale, ...rest } = show;
+    void _stale;
+    const guests = (current.data() as DateItem | undefined)?.guests;
+    tx.set(ref, { ...auditedData(rest as DateItem, actor, false), ...(guests ? { guests } : {}) });
+    const pub = doc(db, PUBLIC, show.id);
+    if (isPublishable(show)) tx.set(pub, publicProjection(show));
+    else tx.delete(pub);
+  });
+}
+
+/** Gast toevoegen/wijzigen (guest) of verwijderen (null). Raakt alleen dat ene veld, nooit publicShows. */
+export async function setGuest(showId: string, guestId: string, guest: Guest | null, actor: string) {
+  await updateDoc(doc(db, SHOWS, showId), {
+    [`guests.${guestId}`]: guest ? clean(guest) : deleteField(),
+    updatedBy: actor,
+    updatedAt: serverTimestamp(),
+  });
 }
 
 /** Deelwijziging (status, blokkade, website-vinkje). `current` is nodig om publicShows correct bij te werken. */
