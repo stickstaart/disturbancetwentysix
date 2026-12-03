@@ -165,6 +165,19 @@ export const ShowCard: React.FC<ShowCardProps> = ({ item, isPast = false, onEdit
   const contacts = contactsOfShow(item);
   if (contacts.length) details.push([contacts.length > 1 ? "Contacten" : "Contact", <ContactsView list={contacts} />]);
   if (item.breakEvenInfo) details.push(["Afspraken", item.breakEvenInfo]);
+  if (showGuests)
+    details.push([
+      "Gasten",
+      <GuestList
+        inline
+        show={item}
+        me={me}
+        isAdmin={isAdmin}
+        canEditShow={canEdit}
+        onSetGuest={(guestId, guest) => onSetGuest?.(item, guestId, guest)}
+        onSetSpots={(spots) => onSetSpots?.(item, spots)}
+      />,
+    ]);
 
   return (
     <div id={`show-${item.id}`} className={`${CARD} ${unpaid ? "!ring-red-500/45 !bg-none bg-red-800/55" : isOpen ? "ring-white/[0.12]" : "hover:ring-white/[0.1]"} ${pastStyle}`}>
@@ -258,17 +271,6 @@ export const ShowCard: React.FC<ShowCardProps> = ({ item, isPast = false, onEdit
                 </React.Fragment>
               ))}
             </dl>
-          )}
-
-          {showGuests && (
-            <GuestList
-              show={item}
-              me={me}
-              isAdmin={isAdmin}
-              canEditShow={canEdit}
-              onSetGuest={(guestId, guest) => onSetGuest?.(item, guestId, guest)}
-              onSetSpots={(spots) => onSetSpots?.(item, spots)}
-            />
           )}
 
           {canEdit ? (

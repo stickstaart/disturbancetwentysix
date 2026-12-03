@@ -8,6 +8,8 @@ import { CountryButton, CountryPicker, Field, FormSheet, MoneyInput, Section } f
 import { chipClass, INPUT, LABEL, num, splitList } from "./formStyles";
 import { CustomDatePicker } from "./CustomDatePicker";
 import { todayString } from "./dateUtils";
+import { GuestList } from "./GuestList";
+import { guestsOf, headcount, type Guest } from "./guests";
 
 // ------------------------------------------------------------------
 // Formulier voor een nieuwe / te bewerken show, als sheet.
@@ -35,9 +37,14 @@ interface ShowFormSheetProps {
   onClose: () => void;
   /** Wie heeft deze datum geblokkeerd */
   absentOn?: (date: string) => string[];
+  /** Gastenlijst (alleen bij bestaande shows): wordt direct opgeslagen, los van "Opslaan" */
+  me?: string;
+  isAdmin?: boolean;
+  onSetGuest?: (show: DateItem, guestId: string | null, guest: Guest | null) => void;
+  onSetSpots?: (show: DateItem, spots: number | null) => void;
 }
 
-export const ShowFormSheet: React.FC<ShowFormSheetProps> = ({ initial, defaultOwner, canChangeOwner, saveButtonClass, onSave, onClose, absentOn }) => {
+export const ShowFormSheet: React.FC<ShowFormSheetProps> = ({ initial, defaultOwner, canChangeOwner, saveButtonClass, onSave, onClose, absentOn, me = "", isAdmin = false, onSetGuest, onSetSpots }) => {
   const [d, setD] = useState<ShowDraft>(() => ({
     date: initial?.date || todayString(),
     country: initial?.country || "NL",
@@ -65,6 +72,7 @@ export const ShowFormSheet: React.FC<ShowFormSheetProps> = ({ initial, defaultOw
     transport: !!(initial?.drivers || initial?.transportMethod || initial?.transportCost),
     contact: contactsOfShow(initial).length > 0,
     notes: !!initial?.breakEvenInfo,
+    guests: false,
   }));
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const [isCountryOpen, setIsCountryOpen] = useState(false);
@@ -93,6 +101,11 @@ export const ShowFormSheet: React.FC<ShowFormSheetProps> = ({ initial, defaultOw
     transport: [d.transportMethod, d.drivers, d.transportCost && euro(cost)].filter(Boolean).join(" · "),
     contact: contactsSummary(contacts),
     notes: d.breakEvenInfo ? d.breakEvenInfo.slice(0, 40) + (d.breakEvenInfo.length > 40 ? "…" : "") : "",
+    guests: (() => {
+      const total = initial ? headcount(guestsOf(initial)) : 0;
+      const spots = initial?.guestSpots;
+      return total || spots ? `${spots ? `${total}/${spots}` : total} ${total === 1 ? "persoon" : "personen"}` : "";
+    })(),
   };
 
   const canSave = !!d.date && !!d.city.trim();
@@ -213,6 +226,21 @@ export const ShowFormSheet: React.FC<ShowFormSheetProps> = ({ initial, defaultOw
                 <input type="text" value={d.tourName} onChange={(e) => set("tourName", e.target.value)} placeholder="Optioneel" className={INPUT} />
               </Field>
             </Section>
+
+            {initial && onSetGuest && d.status !== "cancelled" && (
+              <Section title="Gastenlijst" summary={summaries.guests} open={open.guests} onToggle={() => toggle("guests")}>
+                <GuestList
+                  inline
+                  alwaysOpen
+                  show={initial}
+                  me={me}
+                  isAdmin={isAdmin}
+                  canEditShow
+                  onSetGuest={(guestId, guest) => onSetGuest(initial, guestId, guest)}
+                  onSetSpots={(spots) => onSetSpots?.(initial, spots)}
+                />
+              </Section>
+            )}
 
             <Section title="Geld" summary={summaries.money} open={open.money} onToggle={() => toggle("money")}>
               <div className="grid grid-cols-2 gap-3">

@@ -767,6 +767,10 @@ const BandDashboard: React.FC = () => {
                 onSave={handleSaveShow}
                 onClose={resetShowForm}
                 absentOn={(date) => absentOn(date, shows)}
+                me={displayName(currentUser)}
+                isAdmin={canSwitchAccount}
+                onSetGuest={handleSetGuest}
+                onSetSpots={handleSetSpots}
               />
             )}
 
