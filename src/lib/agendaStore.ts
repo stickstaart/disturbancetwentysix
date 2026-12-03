@@ -246,3 +246,30 @@ export async function clearDummyData() {
   }
   await batch.commit();
 }
+
+// --- Confetti voor iedereen ---
+// Eén document (party/confetti): wie op 🎉 drukt overschrijft het met een nieuw id,
+// en iedereen die de agenda open heeft ziet de confetti. Firestore-regel: match /party/{id}.
+const PARTY = doc(db, "party", "confetti");
+
+export async function fireConfetti(id: string, actor: string) {
+  await setDoc(PARTY, { id, by: actor, at: serverTimestamp() });
+}
+
+/** Meldt nieuwe schoten van anderen (en van jezelf; filter op id). Het schot dat er al lag bij openen telt niet. */
+export function subscribeConfetti(cb: (shot: { id: string; by: string }) => void) {
+  let first = true;
+  return onSnapshot(
+    PARTY,
+    (snap) => {
+      const data = snap.data() as { id?: string; by?: string; at?: { toMillis(): number } | null } | undefined;
+      if (first) { first = false; return; }
+      if (!data?.id) return;
+      // Oude schoten (bijv. na wakker worden van een telefoon) niet alsnog afvuren
+      const at = data.at?.toMillis() ?? Date.now();
+      if (Math.abs(Date.now() - at) > 30_000) return;
+      cb({ id: data.id, by: data.by ?? "" });
+    },
+    (err) => console.warn("[agendaStore] confetti:", err.message),
+  );
+}

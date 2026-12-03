@@ -569,7 +569,12 @@ const BandDashboard: React.FC = () => {
             </div>
           </div>
           <div className="shrink-0 flex items-center gap-2">
-          <ConfettiHornButton className={`${themeStyle.border} bg-black/30`} />
+          <ConfettiHornButton
+            className={`${themeStyle.border} bg-black/30`}
+            // Fouten (bijv. regels nog niet gepubliceerd) stil houden: confetti is geen sync-probleem
+            onFire={(id) => store.fireConfetti(id, displayName(currentUser)).catch((e: Error) => console.warn("[confetti]", e.message))}
+            subscribe={isAuthenticated ? store.subscribeConfetti : undefined}
+          />
           <button
             type="button"
             onClick={() => setIsSettingsOpen((o) => !o)}

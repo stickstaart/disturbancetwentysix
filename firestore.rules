@@ -30,6 +30,11 @@ service cloud.firestore {
       allow read, write: if isBand();
     }
 
+    // Confettiknop: één gedeeld document, zodat iedereen die de agenda open heeft het ziet
+    match /party/{id} {
+      allow read, write: if isBand();
+    }
+
     // statsDaily en al het andere: geen toegang vanuit de browser.
     // De /api-functies gebruiken een service-account en gaan buiten deze regels om.
     match /{document=**} {
