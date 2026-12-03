@@ -771,6 +771,7 @@ const BandDashboard: React.FC = () => {
                 isAdmin={canSwitchAccount}
                 onSetGuest={handleSetGuest}
                 onSetSpots={handleSetSpots}
+                guestsOnly={!!editingId && !canEditOwned(shows.find((s) => s.id === editingId)?.owner)}
               />
             )}
 
@@ -941,10 +942,7 @@ const BandDashboard: React.FC = () => {
                             unpaid={isUnpaid(row.item, today)}
                             paid={isPaidNow(row.item)}
                             onTogglePaid={handleTogglePaid}
-                            me={displayName(currentUser)}
-                            isAdmin={canSwitchAccount}
                             onSetGuest={handleSetGuest}
-                            onSetSpots={handleSetSpots}
                           />
                         ) : (
                           <BlockGroup

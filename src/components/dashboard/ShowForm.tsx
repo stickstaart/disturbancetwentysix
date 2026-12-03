@@ -42,9 +42,11 @@ interface ShowFormSheetProps {
   isAdmin?: boolean;
   onSetGuest?: (show: DateItem, guestId: string | null, guest: Guest | null) => void;
   onSetSpots?: (show: DateItem, spots: number | null) => void;
+  /** Niet de eigenaar: alleen de gastenlijst tonen (de rest kan deze persoon toch niet wijzigen) */
+  guestsOnly?: boolean;
 }
 
-export const ShowFormSheet: React.FC<ShowFormSheetProps> = ({ initial, defaultOwner, canChangeOwner, saveButtonClass, onSave, onClose, absentOn, me = "", isAdmin = false, onSetGuest, onSetSpots }) => {
+export const ShowFormSheet: React.FC<ShowFormSheetProps> = ({ initial, defaultOwner, canChangeOwner, saveButtonClass, onSave, onClose, absentOn, me = "", isAdmin = false, onSetGuest, onSetSpots, guestsOnly = false }) => {
   const [d, setD] = useState<ShowDraft>(() => ({
     date: initial?.date || todayString(),
     country: initial?.country || "NL",
@@ -122,6 +124,40 @@ export const ShowFormSheet: React.FC<ShowFormSheetProps> = ({ initial, defaultOw
       contacts: tidyContacts(contacts),
     });
   };
+
+  if (guestsOnly && initial && onSetGuest) {
+    const when = new Intl.DateTimeFormat("nl-NL", { weekday: "short", day: "numeric", month: "short" }).format(new Date(`${initial.date}T12:00`));
+    return (
+      <FormSheet
+        title="Gastenlijst"
+        owner={initial.owner || ""}
+        onOwnerChange={() => {}}
+        canChangeOwner={false}
+        canSave={false}
+        saveLabel=""
+        saveButtonClass={saveButtonClass}
+        onSubmit={() => {}}
+        onClose={onClose}
+        closeOnly
+      >
+        <p className="text-base text-zinc-300">
+          <span className="font-semibold text-white">{initial.city}</span>
+          {initial.venue && <span className="text-zinc-400"> @ {initial.venue}</span>}
+          <span className="text-zinc-500"> · {when}</span>
+        </p>
+        <GuestList
+          inline
+          alwaysOpen
+          show={initial}
+          me={me}
+          isAdmin={isAdmin}
+          canEditShow={false}
+          onSetGuest={(guestId, guest) => onSetGuest(initial, guestId, guest)}
+          onSetSpots={() => {}}
+        />
+      </FormSheet>
+    );
+  }
 
   return (
     <FormSheet
