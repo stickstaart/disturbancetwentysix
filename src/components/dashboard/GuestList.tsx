@@ -15,6 +15,10 @@ interface GuestListProps {
   canEditShow: boolean;
   onSetGuest: (guestId: string | null, guest: Guest | null) => void;
   onSetSpots: (spots: number | null) => void;
+  /** Als rij in de detailslijst (label staat er al naast): geen eigen kopje of scheidingslijn */
+  inline?: boolean;
+  /** Altijd open (in het bewerkformulier zit hij al in een uitklapblok) */
+  alwaysOpen?: boolean;
 }
 
 const LABEL = "font-mono text-[13px] uppercase tracking-[0.05em] text-zinc-400";
@@ -24,14 +28,15 @@ const ICON_BTN = "p-1.5 rounded-md text-zinc-500 cursor-pointer";
  * Gastenlijst in de uitgeklapte showkaart.
  * Iedereen zet zijn eigen gasten erop; per bandlid gegroepeerd zodat duidelijk is wiens gast het is.
  */
-export const GuestList: React.FC<GuestListProps> = ({ show, me, isAdmin, canEditShow, onSetGuest, onSetSpots }) => {
+export const GuestList: React.FC<GuestListProps> = ({ show, me, isAdmin, canEditShow, onSetGuest, onSetSpots, inline = false, alwaysOpen = false }) => {
   const list = guestsOf(show);
   const total = headcount(list);
   const spots = show.guestSpots;
   const over = !!spots && total > spots;
   const order = BAND_MEMBERS.map(displayName);
 
-  const [open, setOpen] = useState(false);
+  const [openState, setOpen] = useState(false);
+  const open = alwaysOpen || openState;
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<GuestEntry | null>(null);
   const [name, setName] = useState("");
@@ -47,8 +52,7 @@ export const GuestList: React.FC<GuestListProps> = ({ show, me, isAdmin, canEdit
   const reset = () => { setEditing(null); setFormOpen(false); clearFields(); };
   const startEdit = (g: GuestEntry) => { setEditing(g); setName(g.name); setPlus(g.plus || 0); setPhone(g.phone || ""); setNote(g.note || ""); };
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = () => {
     const clean = name.trim();
     if (!clean) return;
     const base = editing ?? { by: me, at: new Date().toISOString() };
@@ -78,22 +82,24 @@ export const GuestList: React.FC<GuestListProps> = ({ show, me, isAdmin, canEdit
   const countLabel = spots ? `${total}/${spots}` : String(total);
 
   return (
-    <section className="pt-2.5 border-t border-white/[0.06]" aria-label="Gastenlijst">
+    <section className={inline ? "" : "pt-2.5 border-t border-white/[0.06]"} aria-label="Gastenlijst">
       {/* Eén rustige regel; tik om open te klappen */}
-      <div className="flex items-center gap-2">
+      <div className={`flex items-center gap-2 ${alwaysOpen && list.length === 0 ? "hidden" : ""}`}>
+        {alwaysOpen ? <span className="grow" /> : (
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          className="grow flex items-center gap-2 py-1 text-left cursor-pointer group"
+          className={`grow flex items-center gap-2 text-left cursor-pointer group ${inline ? "" : "py-1"}`}
         >
-          <FiUsers className="shrink-0 text-zinc-500" />
-          <span className={LABEL}>Gastenlijst</span>
-          <span className={`font-mono tabular text-[13px] ${over ? "text-red-300 font-bold" : total ? "text-zinc-300" : "text-zinc-600"}`}>
-            {total ? countLabel : spots ? `0/${spots}` : "leeg"}
+          {!inline && <FiUsers className="shrink-0 text-zinc-500" />}
+          {!inline && <span className={LABEL}>Gastenlijst</span>}
+          <span className={`${inline ? "text-base" : "font-mono text-[13px]"} tabular ${over ? "text-red-300 font-bold" : total ? "text-zinc-300" : "text-zinc-500"}`}>
+            {total ? `${countLabel} ${total === 1 ? "persoon" : "personen"}` : spots ? `0/${spots} personen` : "Nog niemand"}
           </span>
           <FiChevronDown className={`text-zinc-600 group-hover:text-zinc-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
         </button>
+        )}
         {open && list.length > 0 && (
           <button
             type="button"
@@ -107,7 +113,7 @@ export const GuestList: React.FC<GuestListProps> = ({ show, me, isAdmin, canEdit
       </div>
 
       {open && (
-        <div className="mt-1 pl-6 space-y-2">
+        <div className={`mt-1 space-y-2 ${inline ? "" : "pl-6"}`}>
           {groupByOwner(list, order).map(([owner, guests]) => (
             <div key={owner}>
               <div className="text-[13px] text-zinc-500">
@@ -152,7 +158,13 @@ export const GuestList: React.FC<GuestListProps> = ({ show, me, isAdmin, canEdit
 
           {adding ? (
             // Toevoegen of wijzigen — komt op naam van wie er werkt
-            <form onSubmit={submit} className="space-y-1.5">
+            // Bewust geen <form>: in het bewerkformulier zou Enter anders de hele show opslaan
+            <div
+              className="space-y-1.5"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") { e.preventDefault(); submit(); }
+              }}
+            >
               <div className="flex items-center gap-1.5">
                 <input
                   autoFocus
@@ -194,7 +206,8 @@ export const GuestList: React.FC<GuestListProps> = ({ show, me, isAdmin, canEdit
                   className={`${INPUT} min-w-0 grow !py-1.5 !text-[14px]`}
                 />
                 <button
-                  type="submit"
+                  type="button"
+                  onClick={submit}
                   disabled={!name.trim()}
                   className="shrink-0 p-2 rounded-lg text-emerald-300 ring-1 ring-emerald-500/40 hover:bg-emerald-500/15 disabled:opacity-30 cursor-pointer"
                   aria-label={editing ? "Opslaan" : "Op de lijst"}
@@ -206,7 +219,7 @@ export const GuestList: React.FC<GuestListProps> = ({ show, me, isAdmin, canEdit
                   <FiX />
                 </button>
               </div>
-            </form>
+            </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
               <button type="button" onClick={() => setFormOpen(true)} className="inline-flex items-center gap-1 text-[14px] text-zinc-400 hover:text-white cursor-pointer">

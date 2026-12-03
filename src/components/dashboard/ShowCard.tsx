@@ -6,7 +6,6 @@ import { parseLocalDate } from "./dateUtils";
 import { displayName } from "./constants";
 import { ContactsView } from "./contacts";
 import { contactsOfShow } from "./contactUtils";
-import { GuestList } from "./GuestList";
 import { guestsOf, headcount, type Guest } from "./guests";
 
 function isoWeek(date: Date): number {
@@ -86,14 +85,11 @@ interface ShowCardProps {
   unpaid?: boolean;
   paid?: boolean;
   onTogglePaid?: (id: string) => void;
-  /** Gastenlijst: wie er werkt (displayName) en of hij alle gasten mag wijzigen (superadmin) */
-  me?: string;
-  isAdmin?: boolean;
+  /** Gastenlijst aan (de lijst zelf staat in het bewerkformulier) */
   onSetGuest?: (show: DateItem, guestId: string | null, guest: Guest | null) => void;
-  onSetSpots?: (show: DateItem, spots: number | null) => void;
 }
 
-export const ShowCard: React.FC<ShowCardProps> = ({ item, isPast = false, onEdit, onDelete, onStatusChange, onTogglePublic, onEditBlock, absent = [], canEdit = true, unpaid = false, paid = false, onTogglePaid, me = "", isAdmin = false, onSetGuest, onSetSpots }) => {
+export const ShowCard: React.FC<ShowCardProps> = ({ item, isPast = false, onEdit, onDelete, onStatusChange, onTogglePublic, onEditBlock, absent = [], canEdit = true, unpaid = false, paid = false, onTogglePaid, onSetGuest }) => {
   const [isOpen, setIsOpen] = useState(false);
   const pastStyle = isPast && !unpaid ? "opacity-55 saturate-50 hover:opacity-100 hover:saturate-100" : "";
 
@@ -260,17 +256,6 @@ export const ShowCard: React.FC<ShowCardProps> = ({ item, isPast = false, onEdit
             </dl>
           )}
 
-          {showGuests && (
-            <GuestList
-              show={item}
-              me={me}
-              isAdmin={isAdmin}
-              canEditShow={canEdit}
-              onSetGuest={(guestId, guest) => onSetGuest?.(item, guestId, guest)}
-              onSetSpots={(spots) => onSetSpots?.(item, spots)}
-            />
-          )}
-
           {canEdit ? (
             <>
           {/* Status als segmented control: één tik, geen pop-up */}
@@ -325,9 +310,20 @@ export const ShowCard: React.FC<ShowCardProps> = ({ item, isPast = false, onEdit
           </div>
             </>
           ) : (
-            <p className="flex items-center gap-1.5 pt-2 border-t border-white/[0.06] text-sm text-zinc-500">
-              <FiLock className="shrink-0" /> Alleen {item.owner ? displayName(item.owner) : "de eigenaar"} kan deze show wijzigen
-            </p>
+            <div className="flex items-center gap-3 pt-2 border-t border-white/[0.06]">
+              <p className="grow flex items-center gap-1.5 text-sm text-zinc-500">
+                <FiLock className="shrink-0" /> Alleen {item.owner ? displayName(item.owner) : "de eigenaar"} kan deze show wijzigen
+              </p>
+              {/* Gasten mag iedereen erop zetten: opent het formulier met alleen de gastenlijst */}
+              {showGuests && (
+                <button
+                  onClick={() => onEdit(item)}
+                  className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold uppercase tracking-wider text-zinc-200 bg-white/[0.06] ring-1 ring-white/10 hover:bg-white/10 cursor-pointer"
+                >
+                  <FiUsers /> Gastenlijst
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}

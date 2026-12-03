@@ -141,11 +141,13 @@ interface FormSheetProps {
   onSubmit: () => void;
   onClose: () => void;
   children: React.ReactNode;
+  /** Alleen bekijken/direct-opslaande onderdelen: geen opslaanknop, "Sluiten" i.p.v. "Annuleren" */
+  closeOnly?: boolean;
 }
 
 /** Sheet: mobiel van onder, desktop gecentreerd. Kop met titel + eigenaar, scrollende inhoud, vaste voet. */
 export const FormSheet: React.FC<FormSheetProps> = ({
-  title, owner, onOwnerChange, canChangeOwner, canSave, saveLabel, saveButtonClass, onSubmit, onClose, children,
+  title, owner, onOwnerChange, canChangeOwner, canSave, saveLabel, saveButtonClass, onSubmit, onClose, children, closeOnly = false,
 }) => {
   // Esc sluit (tenzij een binnenliggend element Esc al afhandelde); achtergrond scrollt niet mee
   useEffect(() => {
@@ -200,10 +202,10 @@ export const FormSheet: React.FC<FormSheetProps> = ({
         <div className="grow overflow-y-auto overscroll-contain px-4 py-4 space-y-4">{children}</div>
 
         <div className="flex gap-2 px-4 py-3 border-t border-white/[0.06] bg-zinc-950/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:rounded-b-2xl">
-          <button type="button" onClick={onClose} className="px-4 py-3 rounded-xl text-base font-semibold text-zinc-300 ring-1 ring-white/10 hover:bg-white/5 cursor-pointer">
-            Annuleren
+          <button type="button" onClick={onClose} className={`${closeOnly ? "grow" : ""} px-4 py-3 rounded-xl text-base font-semibold text-zinc-300 ring-1 ring-white/10 hover:bg-white/5 cursor-pointer`}>
+            {closeOnly ? "Sluiten" : "Annuleren"}
           </button>
-          <button
+          {!closeOnly && <button
             type="submit"
             disabled={!canSave}
             className={`grow py-3 rounded-xl text-base font-bold uppercase tracking-wider border transition-opacity ${saveButtonClass} ${
@@ -211,7 +213,7 @@ export const FormSheet: React.FC<FormSheetProps> = ({
             }`}
           >
             {saveLabel}
-          </button>
+          </button>}
         </div>
       </form>
     </div>
