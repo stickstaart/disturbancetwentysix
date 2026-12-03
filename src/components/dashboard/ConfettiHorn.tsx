@@ -134,19 +134,40 @@ function Confetti({ onDone }: { onDone: () => void }) {
   return <canvas ref={ref} className="fixed inset-0 w-full h-full pointer-events-none z-[70]" aria-hidden />;
 }
 
-export const ConfettiHornButton: React.FC<{ className?: string }> = ({ className = "" }) => {
+interface ConfettiHornButtonProps {
+  className?: string;
+  /** Schot doorgeven aan de anderen (Firestore) */
+  onFire?: (id: string) => void;
+  /** Luisteren naar schoten van anderen; geeft een opruimfunctie terug */
+  subscribe?: (cb: (shot: { id: string }) => void) => () => void;
+}
+
+export const ConfettiHornButton: React.FC<ConfettiHornButtonProps> = ({ className = "", onFire, subscribe }) => {
   // Elk schot is een eigen laag; een nieuw schot komt erbij en laat de vorige confetti gewoon uitvallen
-  const [bursts, setBursts] = useState<number[]>([]);
-  const nextId = useRef(0);
+  const [bursts, setBursts] = useState<string[]>([]);
+  // Schoten die hier al afgevuurd zijn (je eigen schot komt via Firestore terug)
+  const seen = useRef(new Set<string>());
+
+  const burst = (id: string) => {
+    if (seen.current.has(id)) return;
+    seen.current.add(id);
+    setBursts((b) => [...b, id]);
+  };
+
+  // Via een ref, zodat een nieuwe functie-identiteit (re-render) het abonnement niet herstart
+  const burstRef = useRef(burst);
+  useEffect(() => { burstRef.current = burst; });
+  useEffect(() => subscribe?.((shot) => burstRef.current(shot.id)), [subscribe]);
 
   const fire = () => {
-    const id = ++nextId.current;
-    setBursts((b) => [...b, id]);
+    const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    burst(id);
+    onFire?.(id);
   };
 
   return (
     <>
-      <button type="button" onClick={fire} aria-label="Confetti!" title="Confetti!" className={`shrink-0 p-3 rounded-xl border cursor-pointer text-xl leading-none ${className}`}>
+      <button type="button" onClick={fire} aria-label="Confetti!" title="Confetti voor iedereen!" className={`shrink-0 p-3 rounded-xl border cursor-pointer text-xl leading-none ${className}`}>
         <span aria-hidden>🎉</span>
       </button>
       {bursts.map((id) => (
